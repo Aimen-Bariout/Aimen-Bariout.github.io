@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aïmen Bariout — Ingénieur d'affaires · Business Developer</title>
+<meta name="description" content="Portfolio d'Aïmen Bariout, étudiant en Master Management Business Unit à l'IAE Lille, en formation pour devenir ingénieur d'affaires.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ===== NAVIGATION ===== -->
+<header class="nav-header">
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="#hero" class="nav-brand">Aïmen Bariout</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#parcours">Parcours</a></li>
+      <li><a href="#experiences">Expériences</a></li>
+      <li><a href="#projets">Projets</a></li>
+      <li><a href="#engagement">Engagement</a></li>
+      <li><a href="#competences">Compétences</a></li>
+      <li><a href="#interets">Centres d'intérêt</a></li>
+      <li><a href="#contact" class="nav-cta">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===== 1. HERO ===== -->
+  <section id="hero" class="hero">
+    <svg class="goo-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="hero-goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur" />
+          <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="goo" />
+          <feBlend in="SourceGraphic" in2="goo" />
+        </filter>
+      </defs>
+    </svg>
+    <div class="gradient-bg" aria-hidden="true">
+      <div class="gradient-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+        <div class="blob blob-4"></div>
+        <div class="blob blob-pointer" id="blobPointer"></div>
+      </div>
+      <div class="grain"></div>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-text">
+        <p class="hero-kicker">Portfolio professionnel</p>
+        <h1>Aïmen Bariout</h1>
+        <p class="hero-role">Ingénieur d'affaires — Business Developer</p>
+        <p class="hero-pitch">J'ai grandi entre le comptoir d'une boulangerie familiale et les bancs d'une prépa, deux mondes qui ne se ressemblent pas vraiment, et je crois que c'est cette diversité-là qui m'a appris à m'ajuster sans perdre le fil. Aujourd'hui, en master à l'IAE Lille, je me prépare à devenir ingénieur d'affaires — un métier qui, au fond, ressemble beaucoup à ce que j'aime déjà faire&nbsp;: écouter, comprendre, et construire quelque chose qui tient debout.</p>
+        <div class="hero-actions">
+          <a href="assets/cv.pdf" class="btn btn-primary" download>Télécharger mon CV</a>
+          <a href="https://linkedin.com/in/aimen-bariout" class="btn btn-outline" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
+            LinkedIn
+          </a>
+        </div>
+      </div>
+      <div class="hero-photo">
+        <div class="photo-placeholder" data-placeholder="photo à venir">
+          <svg viewBox="0 0 200 240" aria-hidden="true"><rect x="1" y="1" width="198" height="238" rx="8"/><circle cx="100" cy="90" r="38"/><path d="M40 230c0-45 27-75 60-75s60 30 60 75"/></svg>
+          <span>Photo à venir</span>
+        </div>
+      </div>
+    </div>
+    <a href="#parcours" class="scroll-hint" aria-label="Défiler vers le parcours">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v16M5 13l7 7 7-7"/></svg>
+    </a>
+  </section>
+
+  <!-- ===== 2. PARCOURS ===== -->
+  <section id="parcours" class="section">
+    <div class="section-inner">
+      <h2 class="reveal">Parcours &amp; formation</h2>
+      <ol class="timeline">
+        <li class="timeline-item reveal">
+          <span class="timeline-dot"></span>
+          <div class="timeline-content">
+            <p class="timeline-date">En cours</p>
+            <h3>Master Management Business Unit (MBU)</h3>
+            <p>IAE Lille</p>
+          </div>
+        </li>
+        <li class="timeline-item reveal">
+          <span class="timeline-dot"></span>
+          <div class="timeline-content">
+            <p class="timeline-date">2024 – 2025</p>
+            <h3>Licence 3 Gestion et Sciences Sociales</h3>
+            <p>IAE Lille — mention assez bien</p>
+          </div>
+        </li>
+        <li class="timeline-item reveal">
+          <span class="timeline-dot"></span>
+          <div class="timeline-content">
+            <p class="timeline-date">2022 – 2024</p>
+            <h3>Prépa ECG</h3>
+            <p>Lycée Gaston Berger, Lille — maths approfondies, ESH</p>
+          </div>
+        </li>
+        <li class="timeline-item reveal">
+          <span class="timeline-dot"></span>
+          <div class="timeline-content">
+            <p class="timeline-date">2022</p>
+            <h3>Baccalauréat général</h3>
+            <p>Lycée Saint Rémi, Roubaix — mention bien</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== 3. EXPÉRIENCES ===== -->
+  <section id="experiences" class="section section-alt">
+    <div class="section-inner">
+      <h2 class="reveal">Expériences professionnelles</h2>
+
+      <article class="card exp-card reveal">
+        <div class="card-header">
+          <h3>Assistant Business Developer</h3>
+          <p class="card-meta">AKALI Rénovation — Tourcoing · 2 mois</p>
+        </div>
+        <div class="card-body exp-grid">
+          <div><h4>Contexte</h4><p>Entreprise de rénovation énergétique, dans un contexte de nouvelles normes réglementaires.</p></div>
+          <div><h4>Rôle</h4><p>Analyse de marché et prospection terrain en porte-à-porte.</p></div>
+          <div><h4>Résultat</h4><p class="highlight-stat">300+ foyers sensibilisés aux solutions de rénovation énergétique.</p></div>
+        </div>
+        <div class="card-footer">
+          <span class="tag">Analyse de marché</span>
+          <span class="tag">Argumentation commerciale terrain</span>
+        </div>
+      </article>
+
+      <article class="card exp-card reveal">
+        <div class="card-header">
+          <h3>Assistant Commercial</h3>
+          <p class="card-meta">EBM Business School — Wasquehal · 1 mois</p>
+        </div>
+        <div class="card-body exp-grid">
+          <div><h4>Contexte</h4><p>Mission de développement commercial B2B/B2C : prospection entreprises et étudiants.</p></div>
+          <div><h4>Démarche</h4><p>Environ 1600 appels de prospection, ~50 contacts entreprises partenaires, participation à des job datings.</p></div>
+          <div>
+            <h4>Preuve</h4>
+            <div class="proof-visual">
+              <div class="photo-placeholder small" data-placeholder="ebm-tableau-extrait.png">
+                <svg viewBox="0 0 200 140" aria-hidden="true"><rect x="1" y="1" width="198" height="138" rx="6"/><line x1="20" y1="35" x2="180" y2="35"/><line x1="20" y1="65" x2="180" y2="65"/><line x1="20" y1="95" x2="180" y2="95"/><line x1="70" y1="20" x2="70" y2="120"/></svg>
+                <span>Extrait tableau de suivi<br>(à venir)</span>
+              </div>
+              <p class="highlight-stat small">Taux élevé de promesses job dating sur l'ensemble des appels</p>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="tag">Volume &amp; endurance commerciale</span>
+          <span class="tag">Aisance à l'oral</span>
+          <span class="tag">Suivi de pipeline</span>
+        </div>
+      </article>
+
+      <article class="card exp-card reveal">
+        <div class="card-header">
+          <h3>Employé polyvalent</h3>
+          <p class="card-meta">Boulangerie Lyna — Watrelos · 2 mois/an sur 3 ans</p>
+        </div>
+        <div class="card-body exp-grid">
+          <div><h4>Contexte</h4><p>Trois années consécutives — pas un simple job d'été, une vraie relation de confiance dans la durée.</p></div>
+          <div><h4>Rôle</h4><p>Relation client directe, service au comptoir, gestion des périodes d'affluence.</p></div>
+          <div><h4>Résultat</h4><p>Fidélité reconduite chaque année par l'employeur, sur trois saisons.</p></div>
+        </div>
+        <div class="card-footer">
+          <span class="tag">Sens du service</span>
+          <span class="tag">Gestion du stress</span>
+          <span class="tag">Fiabilité</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== 4. PROJETS ACADÉMIQUES ===== -->
+  <section id="projets" class="section">
+    <div class="section-inner">
+      <h2 class="reveal">Projets académiques</h2>
+
+      <div class="projects-grid">
+        <article class="card project-card reveal">
+          <div class="project-visual">
+            <img src="assets/openai-diagnostic.jpg" alt="Slide de couverture — Diagnostic stratégique OpenAI" loading="lazy">
+          </div>
+          <div class="card-body">
+            <h3>Diagnostic stratégique — OpenAI</h3>
+            <p class="card-meta">Projet réalisé en solo</p>
+            <p>Analyse externe et interne approfondie d'OpenAI, entreprise pionnière de l'intelligence artificielle générative : diagnostic complet mené seul, de la collecte des données à la formulation de recommandations stratégiques.</p>
+          </div>
+        </article>
+
+        <article class="card project-card reveal">
+          <div class="project-visual">
+            <img src="assets/vie-est-belt-sequence3.jpg" alt="Extrait de slide — séquence 3, l'émergence d'une idée prometteuse" loading="lazy">
+          </div>
+          <div class="card-body">
+            <h3>Management de l'innovation — La Vie est Belt</h3>
+            <p class="card-meta">Projet de groupe · rôle personnel : séquence 3</p>
+            <p>Étude du processus d'innovation d'Hubert Motte, fondateur de La Vie est Belt (accessoires éco-responsables en matériaux recyclés, Roubaix). <strong>Présentation personnelle de la séquence 3 (2016-2017)</strong> : l'émergence de l'idée durant un voyage en Colombie, et le lancement de l'activité avec 300€.</p>
+          </div>
+          <div class="card-footer">
+            <span class="tag">Analyse de processus d'innovation</span>
+            <span class="tag">Storytelling entrepreneurial</span>
+          </div>
+        </article>
+
+        <article class="card project-card reveal">
+          <div class="project-visual infographic">
+            <div class="infographic-inner">
+              <p class="infographic-title">L'Afrique intéresse le monde</p>
+              <div class="infographic-stats">
+                <div class="stat-block">
+                  <span class="stat-number">40%</span>
+                  <span class="stat-label">des investissements directs étrangers (IDE) en Afrique viennent de l'UE (2017)</span>
+                </div>
+                <div class="stat-block">
+                  <span class="stat-number">×20</span>
+                  <span class="stat-label">flux commerciaux Inde–Afrique multipliés depuis 1995</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <h3>Géopolitique — « L'Afrique intéresse le monde »</h3>
+            <p class="card-meta">Exposé en binôme · 31 slides au total, dont 15 présentées par Aïmen</p>
+            <p>Exposé sur les enjeux géopolitiques du continent africain. Responsable de la partie sur <strong>le dynamisme économique de l'Afrique et les relations Afrique-Chine</strong>. Support original indisponible : infographie recréée ci-dessus à partir des chiffres présentés à l'oral.</p>
+          </div>
+          <div class="card-footer">
+            <span class="tag">Analyse macroéconomique</span>
+            <span class="tag">Synthèse de données internationales</span>
+            <span class="tag">Prise de parole en public</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="other-works reveal">
+        <h3>Autres travaux académiques</h3>
+        <ul>
+          <li>Revue de presse économique</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 5. ENGAGEMENT ===== -->
+  <section id="engagement" class="section section-alt">
+    <div class="section-inner">
+      <h2 class="reveal">Engagement</h2>
+
+      <div class="engagement-grid">
+        <article class="card reveal">
+          <div class="engagement-photos">
+            <img src="assets/act-for-smile-1.jpg" alt="Intervention Act For Smile en milieu scolaire" loading="lazy">
+            <img src="assets/act-for-smile-logo.jpg" alt="Logo Act For Smile" loading="lazy" class="engagement-logo">
+          </div>
+          <div class="card-body">
+            <h3>Act For Smile</h3>
+            <p>Création de contenus et interventions en milieu scolaire sur le harcèlement.</p>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="photo-placeholder small" data-placeholder="diplome-ose-roubaix.png">
+            <svg viewBox="0 0 200 140" aria-hidden="true"><rect x="1" y="1" width="198" height="138" rx="6"/><circle cx="100" cy="70" r="28"/><path d="M60 110l40-40 40 40"/></svg>
+            <span>Diplôme OSE Roubaix<br>(à venir)</span>
+          </div>
+          <div class="card-body">
+            <h3>Diplôme de parcours OSE Roubaix / Parole en Transition</h3>
+            <p>Programme incluant la Fresque du Climat, une prise de parole au siège du CESER Hauts-de-France, une immersion professionnelle en fondation boulangère, un atelier cuisine et un job dating.</p>
+          </div>
+        </article>
+
+        <article class="card reveal engagement-compact">
+          <div class="card-body">
+            <h3>Actions solidaires</h3>
+            <p>Distribution alimentaire, soutien scolaire à la Bibliothèque de Roubaix.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 6. COMPÉTENCES ===== -->
+  <section id="competences" class="section">
+    <div class="section-inner">
+      <h2 class="reveal">Compétences</h2>
+      <div class="skills-grid">
+        <div class="skill-item reveal">
+          <h3>Prospection &amp; négociation commerciale</h3>
+          <p>Démontré chez <a href="#experiences">AKALI</a> et <a href="#experiences">EBM</a></p>
+        </div>
+        <div class="skill-item reveal">
+          <h3>Analyse de marché / diagnostic stratégique</h3>
+          <p>Démontré chez <a href="#experiences">AKALI</a> et sur le projet <a href="#projets">OpenAI</a></p>
+        </div>
+        <div class="skill-item reveal">
+          <h3>Communication &amp; prise de parole</h3>
+          <p>Démontré chez <a href="#experiences">EBM</a>, sur le projet <a href="#projets">géopolitique</a> et via <a href="#engagement">Act For Smile</a></p>
+        </div>
+        <div class="skill-item reveal">
+          <h3>Outils</h3>
+          <p>Pack Microsoft Office, HubSpot (bases), Power BI (bases)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 7. CERTIFICATIONS & LANGUES ===== -->
+  <section class="section section-alt">
+    <div class="section-inner">
+      <h2 class="reveal">Certifications &amp; langues</h2>
+      <div class="pills-row">
+        <span class="pill reveal">Certification PIX</span>
+        <span class="pill reveal">Anglais B2</span>
+        <span class="pill reveal">Espagnol B2</span>
+        <span class="pill reveal">Permis de conduire B</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 8. CENTRES D'INTÉRÊT ===== -->
+  <section id="interets" class="section">
+    <div class="section-inner">
+      <h2 class="reveal">Centres d'intérêt</h2>
+      <p class="interets-intro reveal">Il y a un point commun entre une partie d'échecs et une étude de marché&nbsp;: dans les deux cas, j'essaie de comprendre comment les pièces s'assemblent avant d'agir. Le même réflexe qui me pousse, depuis peu, à apprendre le piano juste pour le plaisir de découvrir autre chose.</p>
+
+      <div class="interets-grid">
+        <div class="interet-item reveal">
+          <div class="icon-3d" id="piano3d" data-model="piano" role="img" aria-label="Modèle 3D d'un piano — glisser pour faire tourner">
+            <svg class="interet-icon icon-3d-fallback" viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="8" y="30" width="48" height="20" rx="2"/>
+              <rect x="8" y="30" width="48" height="6"/>
+              <rect x="14" y="36" width="3" height="10"/><rect x="20" y="36" width="3" height="10"/><rect x="26" y="36" width="3" height="10"/>
+              <rect x="32" y="36" width="3" height="10"/><rect x="38" y="36" width="3" height="10"/><rect x="44" y="36" width="3" height="10"/>
+            </svg>
+          </div>
+          <p>Piano</p>
+          <p class="interet-sub interet-hint">Glisser pour tourner</p>
+        </div>
+        <div class="interet-item reveal">
+          <div class="icon-3d" id="chess3d" data-model="pawn" role="img" aria-label="Modèle 3D d'un pion d'échecs — glisser pour faire tourner">
+            <svg class="interet-icon icon-3d-fallback" viewBox="0 0 64 64" aria-hidden="true">
+              <ellipse cx="32" cy="50" rx="18" ry="5"/>
+              <path d="M24 50c0-10 4-14 4-20 0-4-3-5-3-9a7 7 0 0 1 14 0c0 4-3 5-3 9 0 6 4 10 4 20"/>
+              <circle cx="32" cy="15" r="5"/>
+            </svg>
+          </div>
+          <p>Échecs</p>
+          <p class="interet-sub">1500 Elo sur Chess.com</p>
+        </div>
+        <div class="interet-item reveal">
+          <div class="photo-placeholder small no-border">
+            <img src="assets/football.jpg" alt="Football" loading="lazy">
+          </div>
+          <p>Football</p>
+        </div>
+        <div class="interet-item reveal">
+          <svg class="interet-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="6" y="16" width="36" height="32" rx="3"/>
+            <path d="M42 26l16-8v28l-16-8z"/>
+          </svg>
+          <p>Montage vidéo</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 9. CONTACT ===== -->
+  <section id="contact" class="contact-section">
+    <div class="gradient-bg gradient-bg-subtle" aria-hidden="true">
+      <div class="gradient-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+      </div>
+      <div class="grain"></div>
+    </div>
+    <div class="section-inner reveal">
+      <h2>Contact</h2>
+      <div class="contact-grid">
+        <a href="assets/cv.pdf" class="btn btn-primary" download>Télécharger mon CV</a>
+        <a href="tel:0781064727" class="contact-item">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          07 81 06 47 27
+        </a>
+        <a href="mailto:aimenbariout@gmail.com" class="contact-item">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>
+          aimenbariout@gmail.com
+        </a>
+        <a href="https://linkedin.com/in/aimen-bariout" class="contact-item" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.14 1.45-2.14 2.94v5.66H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
+          linkedin.com/in/aimen-bariout
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>&copy; 2026 Aïmen Bariout</p>
+</footer>
+
+<script src="js/main.js"></script>
+<script type="module" src="js/icons-3d.js"></script>
+</body>
+</html>
