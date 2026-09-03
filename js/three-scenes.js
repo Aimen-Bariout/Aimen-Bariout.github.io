@@ -259,6 +259,57 @@ function buildPiano() {
   return { group, cameraDistance: 4.6, cameraY: 0.4 };
 }
 
+// Caméra de cinéma stylisée : corps, objectif, deux bobines, poignée.
+function buildCamera() {
+  const bodyMat = new THREE.MeshStandardMaterial({ color: NAVY, metalness: 0.4, roughness: 0.32 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.6, roughness: 0.28 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0a0f18, metalness: 0.5, roughness: 0.45 });
+
+  const inner = new THREE.Group();
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.9), bodyMat);
+  inner.add(body);
+  // Liseré doré autour du corps
+  inner.add(new THREE.LineSegments(
+    new THREE.EdgesGeometry(body.geometry),
+    new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.45 })
+  ));
+
+  // Objectif : deux cylindres emboîtés + bague dorée
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 28), darkMat);
+  barrel.rotation.z = Math.PI / 2;
+  barrel.position.set(1.05, 0, 0);
+  inner.add(barrel);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 12, 28), goldMat);
+  ring.rotation.y = Math.PI / 2;
+  ring.position.set(1.4, 0, 0);
+  inner.add(ring);
+
+  // Bobines
+  [-0.38, 0.38].forEach((x, i) => {
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 26), goldMat);
+    reel.rotation.x = Math.PI / 2;
+    reel.position.set(x, 0.62 + i * 0.02, 0);
+    inner.add(reel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.17, 14), darkMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.copy(reel.position);
+    inner.add(hub);
+  });
+
+  // Poignée
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.16), darkMat);
+  handle.position.set(-0.15, -0.62, 0);
+  inner.add(handle);
+
+  inner.position.set(-0.15, -0.05, 0);
+
+  const group = new THREE.Group();
+  group.add(inner);
+  return { group, cameraDistance: 5.4, cameraY: 0.25 };
+}
+
 function mountModel(container, builder) {
   if (!container) return;
   const renderer = makeRenderer(container);
@@ -332,6 +383,7 @@ function init() {
   mountHeroField(document.getElementById('heroField'));
   mountModel(document.getElementById('piano3d'), buildPiano);
   mountModel(document.getElementById('chess3d'), buildPawn);
+  mountModel(document.getElementById('video3d'), buildCamera);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -525,12 +525,43 @@ p { color: var(--gray-700); }
   gap: 1.8rem; align-items: start;
 }
 .engagement-grid .card { margin-bottom: 0; }
-.engagement-photos { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
-.engagement-photos img:first-child {
-  width: 100%; height: 100%; object-fit: cover;
+/* Galerie Act For Smile : deux visuels côte à côte + pastille du logo */
+.engagement-gallery {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 2px; background: var(--line); aspect-ratio: 5 / 4; overflow: hidden;
+}
+.engagement-gallery figure { position: relative; overflow: hidden; background: var(--navy); }
+/* Cible les visuels seulement : la pastille du logo garde sa taille propre. */
+.engagement-gallery figure img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center top;
   transition: transform 0.7s var(--ease);
 }
-.card:hover .engagement-photos img:first-child { transform: scale(1.05); }
+.card:hover .engagement-gallery figure img { transform: scale(1.05); }
+.engagement-gallery figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 1.4rem 0.7rem 0.55rem;
+  font-size: 0.72rem; font-weight: 600; color: var(--white); text-align: center;
+  background: linear-gradient(to top, rgba(6, 17, 32, 0.85), transparent);
+}
+
+/* Visuel unique en tête de carte (diplôme) */
+.engagement-visual {
+  aspect-ratio: 16 / 10; overflow: hidden; background: var(--off-white);
+  border-bottom: 1px solid var(--line);
+}
+.engagement-visual img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center top;
+  transition: transform 0.7s var(--ease);
+}
+.card:hover .engagement-visual img { transform: scale(1.04); }
+
+/* Extrait du tableau de suivi (preuve EBM) */
+.proof-figure { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--white); }
+.proof-figure img { width: 100%; display: block; }
+.proof-figure figcaption {
+  font-size: 0.72rem; color: var(--gray-500);
+  padding: 0.5rem 0.7rem; border-top: 1px solid var(--line); background: var(--off-white);
+}
 .engagement-logo {
   position: absolute; bottom: 0.8rem; right: 0.8rem;
   width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--white);
