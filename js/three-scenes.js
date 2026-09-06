@@ -53,9 +53,12 @@ function whileVisible(el, tick) {
 //  et deux softbox. Passée au PMREM, elle donne des reflets crédibles
 //  sans charger le moindre fichier HDR.
 // ------------------------------------------------------------
-let sharedEnv = null;
+// Une texture PMREM appartient au contexte WebGL qui l'a produite : chaque
+// canvas a le sien, donc on en génère une par renderer (et pas une globale,
+// sinon les objets des autres canvas perdent leurs reflets et blanchissent).
+const envByRenderer = new WeakMap();
 function studioEnvironment(renderer) {
-  if (sharedEnv) return sharedEnv;
+  if (envByRenderer.has(renderer)) return envByRenderer.get(renderer);
   const c = document.createElement('canvas');
   c.width = 512; c.height = 256;
   const ctx = c.getContext('2d');
@@ -87,10 +90,11 @@ function studioEnvironment(renderer) {
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  sharedEnv = pmrem.fromEquirectangular(tex).texture;
+  const env = pmrem.fromEquirectangular(tex).texture;
   pmrem.dispose();
   tex.dispose();
-  return sharedEnv;
+  envByRenderer.set(renderer, env);
+  return env;
 }
 
 // ------------------------------------------------------------
@@ -227,59 +231,63 @@ const mat = {
 //  Caisse galbée, couvercle relevé sur sa béquille, clavier
 //  touche par touche, pieds coniques et roulettes dorées.
 // ------------------------------------------------------------
+// Silhouette vue de dessus : éclisse droite à gauche (la « colonne
+// vertébrale » du piano), éclisse courbe à droite, arrondi de queue au fond.
+// X = largeur, Y = du clavier vers la queue.
 function grandPianoOutline() {
   const s = new THREE.Shape();
-  s.moveTo(-1.15, 0);
-  s.lineTo(0.72, 0);
-  s.quadraticCurveTo(1.18, 0.12, 1.2, 0.55);
-  s.lineTo(1.2, 1.05);
-  s.quadraticCurveTo(1.2, 1.68, 0.98, 2.05);
-  s.quadraticCurveTo(0.62, 2.55, 0.02, 2.6);
-  s.quadraticCurveTo(-0.52, 2.56, -0.88, 2.2);
-  s.quadraticCurveTo(-1.2, 1.94, -1.2, 1.42);
-  s.lineTo(-1.2, 0.6);
-  s.quadraticCurveTo(-1.2, 0.16, -1.15, 0);
+  s.moveTo(-0.98, 0);
+  s.lineTo(-0.98, 2.16);
+  s.quadraticCurveTo(-0.98, 2.62, -0.56, 2.66);
+  s.quadraticCurveTo(0.18, 2.68, 0.64, 2.18);
+  s.quadraticCurveTo(1.00, 1.76, 1.00, 1.14);
+  s.quadraticCurveTo(1.00, 0.46, 0.94, 0.14);
+  s.quadraticCurveTo(0.92, 0, 0.78, 0);
+  s.lineTo(-0.98, 0);
   return s;
 }
 
 function buildPiano() {
   const shape = grandPianoOutline();
   const inner = new THREE.Group();
+  const TOP = 0.42;            // épaisseur de la caisse
+  const BEVEL = 0.025;
+  const DECK = TOP + BEVEL;    // hauteur réelle de la table, biseau compris
 
   // --- Caisse ---
   const caseGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.5, bevelEnabled: true, bevelThickness: 0.03,
-    bevelSize: 0.03, bevelSegments: 3, curveSegments: 40,
+    depth: TOP, bevelEnabled: true, bevelThickness: BEVEL,
+    bevelSize: BEVEL, bevelSegments: 3, curveSegments: 48,
   });
-  const caseMesh = new THREE.Mesh(caseGeo, mat.lacquer());
-  inner.add(caseMesh);
+  inner.add(new THREE.Mesh(caseGeo, mat.lacquer()));
 
-  // Liseré doré sur l'arête supérieure
-  const rim = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false, curveSegments: 40 }),
-    mat.goldSoft()
-  );
-  rim.position.z = 0.5;
-  rim.scale.set(0.995, 0.995, 1);
-  inner.add(rim);
+  // Liseré doré : un tube qui suit vraiment l'arête, et non une plaque
+  // pleine — c'est elle qui recouvrait tout le dessus du piano.
+  const rimPts = shape.getPoints(160).map((p) => new THREE.Vector3(p.x, p.y, DECK));
+  if (rimPts.length > 1) {
+    const first = rimPts[0], last = rimPts[rimPts.length - 1];
+    if (first.distanceTo(last) < 1e-4) rimPts.pop();   // sinon le tube se pince
+  }
+  const rimCurve = new THREE.CatmullRomCurve3(rimPts, true, 'catmullrom', 0.02);
+  inner.add(new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 240, 0.015, 8, true), mat.gold()));
 
-  // --- Couvercle relevé (pivot sur le grand côté droit) ---
+  // --- Couvercle, charnière sur l'éclisse droite (x = -0.98) ---
   const lidPivot = new THREE.Group();
-  lidPivot.position.set(1.2, 0, 0.545);
+  lidPivot.position.set(-0.98, 0, DECK + 0.035);
   const lidGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.055, bevelEnabled: true, bevelThickness: 0.012,
-    bevelSize: 0.012, bevelSegments: 2, curveSegments: 40,
+    depth: 0.05, bevelEnabled: true, bevelThickness: 0.01,
+    bevelSize: 0.01, bevelSegments: 2, curveSegments: 48,
   });
   const lid = new THREE.Mesh(lidGeo, mat.lacquer());
-  lid.position.set(-1.2, 0, 0);
+  lid.position.set(0.98, 0, 0);
   lidPivot.add(lid);
-  lidPivot.rotation.y = -0.62;   // couvercle ouvert
+  lidPivot.rotation.y = -1.02;   // grand ouvert (~58°)
   inner.add(lidPivot);
 
   // Béquille qui soutient le couvercle
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 10), mat.goldSoft());
-  stick.position.set(0.42, 1.5, 0.95);
-  stick.rotation.z = 0.32;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 1.15, 10), mat.goldSoft());
+  stick.rotation.x = Math.PI / 2;
+  stick.position.set(-0.22, 1.55, DECK + 0.56);
   inner.add(stick);
 
   // --- Clavier : touches modélisées une à une ---
@@ -301,40 +309,57 @@ function buildPiano() {
       keyboard.add(b);
     }
   }
-  // Joue et lutrin
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.13, 0.07, 0.4), mat.lacquer());
-  bed.position.set(0, -0.05, 0.01);
-  keyboard.add(bed);
-  const desk = new THREE.Mesh(new THREE.BoxGeometry(totalW * 0.78, 0.28, 0.02), mat.lacquer());
-  desk.position.set(0, 0.14, -0.21);
-  desk.rotation.x = -0.22;
+  // Joues de part et d'autre des touches, puis lutrin derrière
+  [-1, 1].forEach((side) => {
+    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 0.36), mat.lacquer());
+    cheek.position.set(side * (totalW / 2 + 0.045), 0.008, 0);
+    keyboard.add(cheek);
+  });
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(totalW * 0.76, 0.26, 0.02), mat.lacquer());
+  desk.position.set(0, 0.13, -0.20);
+  desk.rotation.x = -0.24;
   keyboard.add(desk);
 
-  keyboard.position.set(-0.22, 0.53, 0.16);
+  // Le clavier se pose SUR la table, à l'avant : auparavant il était noyé
+  // dans l'épaisseur de la caisse, donc invisible.
+  keyboard.position.set(-0.10, 0.21, DECK + 0.016);
   keyboard.rotation.x = -Math.PI / 2;
   inner.add(keyboard);
 
-  // --- Pieds et roulettes ---
-  const legSpots = [[-0.92, 0.22], [0.92, 0.22], [-0.05, 2.28]];
+  // --- Pieds et roulettes, sous la caisse ---
+  const legSpots = [[-0.76, 0.30], [0.62, 0.28], [-0.42, 2.28]];
   legSpots.forEach(([lx, ly]) => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.62, 14), mat.lacquer());
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.082, 0.56, 14), mat.lacquer());
     leg.rotation.x = Math.PI / 2;
-    leg.position.set(lx, ly, -0.31);
+    leg.position.set(lx, ly, -0.30);
     inner.add(leg);
-    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), mat.goldSoft());
+    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14), mat.goldSoft());
     caster.rotation.x = Math.PI / 2;
-    caster.position.set(lx, ly, -0.63);
+    caster.position.set(lx, ly, -0.60);
     inner.add(caster);
   });
 
-  // Mise en scène : vue 3/4 légèrement plongeante
-  inner.rotation.x = -Math.PI / 2.35;
-  inner.rotation.z = 0.06;
-  inner.position.set(0.1, -0.34, 0);
+  // Mise en scène : le piano est posé à plat, c'est la caméra qui plonge.
+  // L'ancien montage le regardait presque par la tranche — il se lisait
+  // comme un coin sombre plutôt que comme un piano.
+  inner.rotation.x = -Math.PI / 2;
+  inner.rotation.z = 0.04;
+
+  // Recentrage et cadrage calculés sur la boîte englobante réelle.
+  inner.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(inner);
+  inner.position.sub(box.getCenter(new THREE.Vector3()));
+
+  inner.updateMatrixWorld(true);
+  const radius = new THREE.Box3().setFromObject(inner)
+    .getBoundingSphere(new THREE.Sphere()).radius;
+  const HALF_FOV = (32 / 2) * Math.PI / 180;
+  const dist = (radius * 0.88) / Math.sin(HALF_FOV);
 
   const group = new THREE.Group();
   group.add(inner);
-  return { group, cameraDistance: 5.1, cameraY: 0.55 };
+  // Élévation d'environ 30° : assez pour lire la table et le clavier.
+  return { group, cameraDistance: dist * 0.87, cameraY: dist * 0.50 };
 }
 
 // ------------------------------------------------------------
