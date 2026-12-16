@@ -1,52 +1,73 @@
-# Portfolio — Aïmen Bariout
+# Portfolio d'Aïmen Bariout
 
-Portfolio professionnel d'Aïmen Bariout, étudiant en Master Management Business Unit
-à l'IAE Lille, en formation pour devenir ingénieur d'affaires.
+Portfolio d'Aïmen Bariout, étudiant en Master 1 Management Business Unit à
+l'IAE Lille, futur ingénieur d'affaires.
 
-**Site en ligne :** https://REMPLACER-PAR-URL
+**Site en ligne :** https://aimen-bariout.github.io/
 
-## Contenu
+## Le concept
 
-Le site est construit en cinq actes : d'où je viens, le parcours, les preuves
-(expériences et compétences), les projets menés, puis les engagements associatifs
-et centres d'intérêt.
+Chaque particule est un contact : une porte, un appel, un prospect. Un seul
+nuage de particules change de forme au fil du scroll. Il part du portrait,
+dessine les résultats (« 300+ », « 1600 », « 1 300 € »), puis un réseau de
+comptes (« KAM 2030 »), et tombe enfin en quatre blocs, le socle de formation.
+
+## Modifier les textes
+
+Tous les textes sont dans **`src/content.js`**. Les emplacements marqués
+`[À COMPLÉTER : …]` s'affichent en rose sur le site tant qu'ils ne sont pas
+remplis.
+
+- Photo : déposer une photo nette sur fond uni dans `public/portrait.jpg`.
+  Le nuage la dessine à la place de la silhouette provisoire.
+- CV : remplacer `public/assets/cv.pdf`.
 
 ## Stack
 
-Site statique, sans étape de build ni dépendance à installer.
+- [Vite](https://vite.dev/) : serveur de développement et build
+- [Three.js](https://threejs.org/) : nuage de particules (shader maison), chargé
+  après le texte
+- [GSAP](https://gsap.com/) + ScrollTrigger : animations liées au scroll
+- [Lenis](https://lenis.darkroom.engineering/) : défilement fluide
+- [Archivo](https://fonts.google.com/specimen/Archivo) (police variable,
+  hébergée avec le site)
 
-- HTML / CSS / JavaScript natifs
-- [Lenis](https://github.com/darkroomengineering/lenis) 1.1.18 — défilement lissé
-- [GSAP](https://gsap.com/) 3.12.5 + ScrollTrigger — animations liées au défilement
-- [Three.js](https://threejs.org/) 0.160 — nappe de points du hero et objets 3D
-  (piano à queue, pion d'échecs, caméra) éclairés par un environnement studio
-  généré à la volée
+## Développement
 
-Les bibliothèques sont chargées depuis un CDN : il n'y a rien à installer pour
-faire tourner le site.
-
-## Développement local
-
-Ouvrir `index.html` directement ne suffit pas : les scripts sont des modules ES,
-que le navigateur refuse de charger depuis `file://`. Il faut un serveur local,
-par exemple :
+Prérequis : Node.js 20 ou plus.
 
 ```
-npx serve .
+npm install
+npm run dev
 ```
 
-## Accessibilité
+Puis ouvrir http://localhost:5173/. Ajouter `?reduced` à l'adresse pour tester le
+mode « animations réduites ».
 
-`prefers-reduced-motion` est respecté partout : si le système demande de réduire
-les animations, tout s'affiche sans mouvement.
+`npm run build` produit le site final dans `dist/`.
+
+## Déploiement
+
+`.github/workflows/deploy.yml` construit et publie le site sur GitHub Pages à
+chaque push sur `main`. À régler une seule fois sur GitHub : **Settings > Pages >
+Source = GitHub Actions**.
+
+## Accessibilité et performance
+
+- `prefers-reduced-motion` respecté : visuels fixes, sans transitions.
+- Navigation complète au clavier, focus visible, contrastes AA.
+- Particules réduites sur mobile ; le rendu s'arrête quand le nuage est caché.
+- Sans WebGL, le site reste complet, sans particules.
 
 ## Structure
 
 ```
-index.html          page unique
-css/styles.css      styles et système de tokens
-js/app.js           défilement lissé, révélations, curseur, navigation
-js/three-scenes.js  scènes Three.js (hero et objets)
-js/cases.js         animations des études de cas
-assets/             visuels et CV
+index.html              page unique, balises SEO et partage
+src/content.js          tous les textes
+src/render.js           construction du HTML
+src/scroll.js           scroll, index, panneaux, socle
+src/particles/          nuage (cloud.js) et formes (shapes.js)
+src/style.css           styles et palette
+public/                 images, CV, image de partage, favicon
+BRIEF.md                brief du projet et journal des décisions
 ```
