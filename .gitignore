@@ -2,5 +2,3 @@
 Thumbs.db
 *.tmp
 *.tmp2
-node_modules/
-dist/
