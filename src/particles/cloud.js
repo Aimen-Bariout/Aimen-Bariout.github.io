@@ -34,6 +34,10 @@ const vertexShader = /* glsl */ `
   uniform float uFallY0;   // bas de la forme d'arrivée
   uniform float uFallH;    // hauteur de la forme d'arrivée
   uniform float uFallDrop; // hauteur de chute
+  // Poussière : 1 quand la forme de départ / d'arrivée est la poussière
+  // de fond (points éparpillés sur tout l'écran, loin derrière le texte).
+  uniform float uDustFrom;
+  uniform float uDustTo;
 
   varying float vMix;
   varying float vAlpha;
@@ -61,12 +65,18 @@ const vertexShader = /* glsl */ `
     p.x += sin(uTime * 0.7 + aRand.w * 40.0) * 0.004;
     p.y += cos(uTime * 0.6 + aRand.w * 31.0) * 0.004;
 
+    // En poussière, les points dérivent lentement : le fond vit.
+    float dust = mix(uDustFrom, uDustTo, t);
+    p.x += sin(uTime * 0.13 + aRand.w * 60.0) * 0.18 * dust;
+    p.y += cos(uTime * 0.11 + aRand.w * 47.0) * 0.12 * dust;
+
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = uSize * uPixelRatio * (0.55 + aRand.w * 0.9) / -mv.z;
 
     vMix = t;
-    vAlpha = it;
+    // La poussière est discrète : elle ne gêne jamais la lecture.
+    vAlpha = it * mix(1.0, 0.32, dust);
   }
 `;
 
@@ -129,6 +139,8 @@ export function createCloud(canvas, { count, reduced }) {
     uFallY0: { value: 0 },
     uFallH: { value: 1 },
     uFallDrop: { value: 1 },
+    uDustFrom: { value: 0 },
+    uDustTo: { value: 0 },
     uColorFrom: { value: new Color(css.getPropertyValue('--violet').trim() || '#8E6BFF') },
     uColorTo: { value: new Color(css.getPropertyValue('--rose').trim() || '#FF4FB8') },
   };
@@ -161,13 +173,40 @@ export function createCloud(canvas, { count, reduced }) {
     const shape = (box.variant && baseShape.variants?.[box.variant]) || baseShape;
     const arr = attr.array;
     const src = shape.points;
+    // Poussière : tout l'écran, en profondeur. Plus un point est loin,
+    // plus on l'écarte pour qu'il couvre quand même toute la vue.
+    if (shape.kind === 'dust') {
+      for (let i = 0; i < arr.length; i += 3) {
+        const z = src[i + 2];
+        const k = (camera.position.z - z) / camera.position.z;
+        arr[i] = src[i] * view.w * 1.15 * k;
+        arr[i + 1] = src[i + 1] * view.h * 1.15 * k;
+        arr[i + 2] = z;
+      }
+      attr.needsUpdate = true;
+      return { bottom: -view.h / 2, height: view.h };
+    }
     // La forme ne doit déborder ni en hauteur ni en largeur.
     const maxW = box.w ?? 0.9;
     const height = Math.min(box.h * view.h, (maxW * view.w) / shape.aspect);
+    const cx = box.x * view.w;
+    const cy = box.y * view.h;
+    // Le portrait est décalé sur le côté : on le tourne vers la caméra
+    // pour qu'il regarde bien de face, et non de biais.
+    const D = camera.position.z;
+    const ry = shape.kind === 'portrait' ? Math.atan2(-cx, D) : 0;
+    const rx = shape.kind === 'portrait' ? Math.atan2(cy, D) : 0;
+    const [cY, sY, cX, sX] = [Math.cos(ry), Math.sin(ry), Math.cos(rx), Math.sin(rx)];
     for (let i = 0; i < arr.length; i += 3) {
-      arr[i] = src[i] * height + box.x * view.w;
-      arr[i + 1] = src[i + 1] * height + box.y * view.h;
-      arr[i + 2] = src[i + 2] * height;
+      const lx = src[i] * height;
+      const ly = src[i + 1] * height;
+      const lz = src[i + 2] * height;
+      // Rotation autour de x, puis de y.
+      const y1 = ly * cX - lz * sX;
+      const z1 = ly * sX + lz * cX;
+      arr[i] = lx * cY + z1 * sY + cx;
+      arr[i + 1] = y1 + cy;
+      arr[i + 2] = -lx * sY + z1 * cY;
     }
     attr.needsUpdate = true;
     return { bottom: box.y * view.h - height / 2, height };
@@ -187,12 +226,53 @@ export function createCloud(canvas, { count, reduced }) {
     uniforms.uFallY0.value = placed.bottom;
     uniforms.uFallH.value = placed.height;
     uniforms.uFallDrop.value = view.h * 0.55;
+    uniforms.uDustFrom.value = a.kind === 'dust' ? 1 : 0;
+    uniforms.uDustTo.value = b.kind === 'dust' ? 1 : 0;
     uniforms.uColorFrom.value.set(colorOf(a.color));
     uniforms.uColorTo.value.set(colorOf(b.color));
   }
 
   function relayout() {
     if (sequence.length && segment >= 0) loadSegment(segment);
+  }
+
+  // --- Formes accrochées à la page --------------------------------
+  // Une forme peut suivre un élément de la page (`anchor` : elle est
+  // centrée sur lui ; `followTop` : elle remonte avec lui). Le nuage
+  // défile alors avec le texte au lieu de rester fixe derrière lui.
+  function anchorOffset(shape) {
+    if (shape?.anchor) {
+      const r = shape.anchor.getBoundingClientRect();
+      if (!r.width) return null;
+      return {
+        x: ((r.left + r.width / 2) / window.innerWidth - 0.5) * view.w,
+        y: (0.5 - (r.top + r.height / 2) / window.innerHeight) * view.h,
+      };
+    }
+    if (shape?.followTop) {
+      const r = shape.followTop.getBoundingClientRect();
+      return { x: 0, y: (-r.top / window.innerHeight) * view.h };
+    }
+    return null;
+  }
+  // Mélange des deux décalages selon l'avancement : une forme qui
+  // part en poussière se détache peu à peu de son élément.
+  function follow() {
+    if (segment < 0) return;
+    const t = uniforms.uProgress.value;
+    const a = anchorOffset(sequence[segment]);
+    const b = anchorOffset(sequence[segment + 1]);
+    let x = 0;
+    let y = 0;
+    if (a) {
+      x += a.x * (1 - t);
+      y += a.y * (1 - t);
+    }
+    if (b) {
+      x += b.x * t;
+      y += b.y * t;
+    }
+    points.position.set(x, y, 0);
   }
 
   function seek(s) {
@@ -202,7 +282,21 @@ export function createCloud(canvas, { count, reduced }) {
     const i = Math.min(Math.floor(clamped), max - 1);
     if (i !== segment) loadSegment(i);
     uniforms.uProgress.value = clamped - i;
-    if (reduced) render();
+    if (reduced) {
+      follow();
+      render();
+    }
+  }
+  // Animations réduites : pas de boucle, on suit la page à chaque scroll.
+  if (reduced) {
+    window.addEventListener(
+      'scroll',
+      () => {
+        follow();
+        render();
+      },
+      { passive: true },
+    );
   }
 
   function resize() {
@@ -256,6 +350,7 @@ export function createCloud(canvas, { count, reduced }) {
     tilt.y += (tilt.ty - tilt.y) * 0.05;
     points.rotation.y = tilt.x;
     points.rotation.x = tilt.y;
+    follow();
     render();
     requestAnimationFrame(frame);
   }
