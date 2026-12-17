@@ -16,6 +16,7 @@ export function initSmoothScroll(reduced) {
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
+    if (import.meta.env.DEV) window.__lenis = lenis; // tests en développement
   }
 
   // Liens internes (index, « Commencer en 2022 ») : défilement doux
@@ -26,7 +27,12 @@ export function initSmoothScroll(reduced) {
     const target = document.querySelector(link.getAttribute('href'));
     if (!target) return;
     e.preventDefault();
-    if (lenis) lenis.scrollTo(target, { offset: 0 });
+    // Un panneau du scroll horizontal n'a pas de place verticale à lui :
+    // on vise le moment où il glisse à l'écran.
+    const track = target.closest('.h-track');
+    const y = track?._scrollFor && !document.documentElement.classList.contains('no-pin') ? track._scrollFor(target) : null;
+    if (lenis) lenis.scrollTo(y ?? target, { offset: 0 });
+    else if (y !== null) window.scrollTo(0, y);
     else target.scrollIntoView();
     target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
@@ -38,25 +44,38 @@ export function initSmoothScroll(reduced) {
 
 /** Met en avant l'entrée de l'index qui correspond à la section visible. */
 export function initIndex() {
-  const links = new Map([...document.querySelectorAll('[data-index]')].map((a) => [a.dataset.index, a]));
-  const sections = [...document.querySelectorAll('main > section[id]')];
+  const all = [...document.querySelectorAll('[data-index]')];
+  const links = new Map(all.map((a) => [a.dataset.index, a]));
+  const targets = all.map((a) => document.getElementById(a.dataset.index)).filter(Boolean);
   let current = null;
   let queued = false;
 
-  // La section active est celle qui contient le milieu de l'écran.
-  // Recalculé à chaque scroll (une fois par image), ce qui reste juste
-  // même quand un panneau s'ouvre et décale la page.
+  // L'entrée active est la plus précise qui contient le milieu de
+  // l'écran : un chapitre plutôt que sa section. Recalculé à chaque
+  // scroll (une fois par image), ce qui reste juste même quand un
+  // panneau s'ouvre et décale la page.
   function update() {
     queued = false;
+    // Le milieu de l'écran, en hauteur et en largeur : les panneaux du
+    // scroll horizontal sont tous à la même hauteur, seul celui qui
+    // passe au centre compte.
     const mid = window.innerHeight / 2;
-    const active = sections.find((s) => {
+    const midX = window.innerWidth / 2;
+    const hits = targets.filter((s) => {
       const r = s.getBoundingClientRect();
-      return r.top <= mid && r.bottom > mid;
+      return r.top <= mid && r.bottom > mid && r.left <= midX && r.right > midX;
     });
+    const active = hits.find((s) => links.get(s.id)?.dataset.parent) || hits[0];
     if (!active || active.id === current) return;
     current = active.id;
-    links.forEach((a) => a.removeAttribute('aria-current'));
-    links.get(current)?.setAttribute('aria-current', 'true');
+    const link = links.get(current);
+    all.forEach((a) => {
+      a.removeAttribute('aria-current');
+      a.classList.remove('is-parent');
+    });
+    link?.setAttribute('aria-current', 'true');
+    // Le groupe reste marqué quand on est dans un de ses chapitres.
+    if (link?.dataset.parent) links.get(link.dataset.parent)?.classList.add('is-parent');
   }
   const queue = () => {
     if (!queued) {
@@ -90,11 +109,12 @@ export function playCloudIntro(cloud, reduced) {
 }
 
 /**
- * Transitions des chapitres. Chaque `.chapter-step[data-step=k]` fait
- * passer le nuage de la forme k-1 à la forme k pendant qu'il entre
- * dans l'écran ; la légende arrive une fois la forme dessinée.
+ * Transitions du nuage. Séquence : portrait, poussière, un chiffre par
+ * expérience (300+ devient 1600 puis 1 300 € sans repasser par la
+ * poussière), poussière, puis chaque étape de « Où je vais ».
+ * `exp` vient de initExperiences : scroll horizontal ou panneaux empilés.
  */
-export function initChapters(reduced) {
+export function initChapters(reduced, exp) {
   const steps = [...document.querySelectorAll('.chapter-step')];
 
   // Position courante dans la séquence. Le nuage est chargé après le
@@ -104,14 +124,34 @@ export function initChapters(reduced) {
   const apply = () => cloud?.seek(seq.s);
 
   // Une seule source de vérité : la position vaut la somme des
-  // avancements de chaque zone (0 à 1 chacune, dans l'ordre). Ainsi un
-  // saut en arrière ou en avant donne toujours la bonne forme.
+  // avancements de chaque déclencheur (0 à 1 chacun, dans l'ordre).
+  // Séquence : portrait, poussière, forme 1, poussière, forme 2…
+  //  - le portrait s'éparpille dès qu'on commence à descendre ;
+  //  - chaque forme se dessine quand sa zone entre dans l'écran,
+  //    puis repart en poussière dès que la zone commence à sortir.
   const triggers = [];
-  steps.forEach((el) =>
-    triggers.push(
-      ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'top top', onUpdate: update, onRefresh: update }),
-    ),
-  );
+  const add = (cfg) => triggers.push(ScrollTrigger.create({ ...cfg, onUpdate: update, onRefresh: update }));
+  add({ trigger: '.hero', start: 'top top', end: () => `+=${window.innerHeight * 0.4}` });
+  // Expériences : le premier chiffre se forme quand la section arrive,
+  // les suivants se transforment quand leur panneau entre.
+  const { panels, usePin, hTween } = exp;
+  if (usePin) {
+    add({ trigger: '.h-pin', start: 'top 85%', end: 'top top' });
+    panels.slice(1).forEach((p) => add({ trigger: p, containerAnimation: hTween, start: 'left 75%', end: 'left 25%' }));
+    add({ trigger: '.experiences', start: 'bottom 90%', end: 'bottom 40%' });
+  } else {
+    // Chaque chiffre se forme pendant que sa zone monte dans l'écran,
+    // la suit, puis se disperse quand elle repart vers le haut.
+    panels.forEach((p) => {
+      const zone = p.querySelector('.panel-number-zone');
+      add({ trigger: zone, start: 'top 95%', end: 'top 45%' });
+      add({ trigger: zone, start: 'top 12%', end: 'bottom top' });
+    });
+  }
+  steps.forEach((el) => {
+    add({ trigger: el, start: 'top 95%', end: 'top 30%' });
+    add({ trigger: el, start: 'bottom 75%', end: 'bottom 25%' });
+  });
   function update() {
     const target = triggers.reduce((sum, t) => sum + t.progress, 0);
     if (reduced) {
@@ -132,18 +172,18 @@ export function initChapters(reduced) {
         autoAlpha: 0,
         y: 24,
         ease: 'none',
-        scrollTrigger: { trigger: el, start: 'top 15%', end: 'top -25%', scrub: true },
+        scrollTrigger: { trigger: el, start: 'top 15%', end: 'top -10%', scrub: true },
       });
     }
   });
 
-  // L'accueil s'efface au début du premier chapitre.
+  // L'accueil s'efface en douceur quand on le quitte.
   if (!reduced) {
     gsap.to('.hero-text', {
       autoAlpha: 0,
       y: -40,
       ease: 'none',
-      scrollTrigger: { trigger: steps[0], start: 'top bottom', end: 'top 45%', scrub: true },
+      scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 25%', scrub: true },
     });
   }
 
@@ -152,85 +192,7 @@ export function initChapters(reduced) {
     attach(c) {
       cloud = c;
       apply();
-      watchVisibility(c);
     },
   };
 }
 
-// Le nuage n'est visible que dans l'accueil et les zones de transition ;
-// ailleurs, des fonds pleins le recouvrent. On coupe alors le rendu.
-function watchVisibility(cloud) {
-  const zones = document.querySelectorAll('.hero, .chapter-step');
-  const visible = new Set();
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) visible.add(e.target);
-        else visible.delete(e.target);
-      }
-      cloud.setActive(visible.size > 0);
-    },
-    { rootMargin: '10% 0px' },
-  );
-  zones.forEach((z) => observer.observe(z));
-}
-
-/**
- * Blocs du socle : un clic ouvre le détail du bloc sous la rangée.
- * Un seul détail ouvert à la fois ; un second clic le referme.
- */
-export function initSocle() {
-  const buttons = [...document.querySelectorAll('.blocks .block')];
-  const panelOf = (b) => document.getElementById(b.getAttribute('aria-controls'));
-
-  function show(target) {
-    buttons.forEach((b) => {
-      const open = b === target;
-      b.setAttribute('aria-expanded', String(open));
-      panelOf(b).hidden = !open;
-    });
-    ScrollTrigger.refresh();
-  }
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      show(btn.getAttribute('aria-expanded') === 'true' ? null : btn);
-    });
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') show(null);
-    });
-  });
-}
-
-/** Panneaux « Étude de cas » : ouverture et fermeture dans la page. */
-export function initCases() {
-  document.querySelectorAll('.case-toggle').forEach((btn) => {
-    const panel = document.getElementById(btn.getAttribute('aria-controls'));
-    const open = btn.querySelector('[data-label-open]');
-    const close = btn.querySelector('[data-label-close]');
-
-    btn.addEventListener('click', () => {
-      const expanded = btn.getAttribute('aria-expanded') === 'true';
-      btn.setAttribute('aria-expanded', String(!expanded));
-      panel.classList.toggle('is-open', !expanded);
-      panel.inert = expanded; // fermé : hors de la navigation clavier
-      open.hidden = !expanded;
-      close.hidden = expanded;
-    });
-
-    // La hauteur de la page change : on recalcule les déclencheurs.
-    panel.addEventListener('transitionend', (e) => {
-      if (e.propertyName === 'grid-template-rows') ScrollTrigger.refresh();
-    });
-  });
-
-  // Échap referme le panneau ouvert dans lequel on se trouve.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const panel = document.activeElement?.closest('.case.is-open');
-    if (!panel) return;
-    const btn = document.querySelector(`[aria-controls="${panel.id}"]`);
-    btn.click();
-    btn.focus();
-  });
-}

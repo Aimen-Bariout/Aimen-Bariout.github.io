@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 //  FORMES DES PARTICULES
 //  Chaque forme est dessinée sur un canvas 2D caché, puis on tire
 //  au hasard N points là où il y a de la matière. Le résultat est
@@ -15,8 +15,9 @@ const SAMPLE_WIDTH = 640; // résolution du canvas d'échantillonnage
  * @param {number} count
  * @param {(r:number,g:number,b:number,a:number)=>number} weightOf poids 0..1 d'un pixel
  * @param {number} depth amplitude du relief (z) tiré du poids
+ * @param {(i:number)=>number} [zOf] relief propre à chaque pixel, à la place du poids
  */
-function sampleCanvas(canvas, count, weightOf, depth = 0.08) {
+function sampleCanvas(canvas, count, weightOf, depth = 0.08, zOf = null) {
   const { width: w, height: h } = canvas;
   const data = canvas.getContext('2d').getImageData(0, 0, w, h).data;
 
@@ -56,7 +57,7 @@ function sampleCanvas(canvas, count, weightOf, depth = 0.08) {
 
     out[n * 3] = (px - w / 2) * scale;
     out[n * 3 + 1] = -(py - h / 2) * scale;
-    out[n * 3 + 2] = (wgt - 0.5) * depth + (Math.random() - 0.5) * 0.01;
+    out[n * 3 + 2] = zOf ? zOf(i) : (wgt - 0.5) * depth + (Math.random() - 0.5) * 0.01;
   }
   return out;
 }
@@ -88,9 +89,13 @@ export function textShape(text, count) {
 }
 
 /**
- * Portrait à partir d'une photo sur fond uni.
- * Le fond est estimé dans les coins : plus un pixel s'en éloigne,
- * plus il attire de points. Marche sur fond clair comme sur fond sombre.
+ * Portrait à partir d'une photo détourée sur fond blanc.
+ * Les points se concentrent dans les zones claires (la peau, la
+ * chemise) et sur les contours (yeux, sourcils, bouche, boucles), si
+ * bien que les zones sombres (pupilles, cheveux) se lisent en creux.
+ * Le relief vient d'une version très floue de la silhouette : le
+ * centre du visage avance, les bords reculent, et la lumière ajoute
+ * le modelé (nez, pommettes).
  */
 export function imageShape(img, count) {
   const canvas = document.createElement('canvas');
@@ -100,15 +105,126 @@ export function imageShape(img, count) {
   canvas.height = Math.round(SAMPLE_WIDTH * ratio);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-  const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const corner = (x, y) => {
-    const o = (y * canvas.width + x) * 4;
-    return luma(d[o], d[o + 1], d[o + 2]);
-  };
-  const bg = (corner(2, 2) + corner(canvas.width - 3, 2)) / 2;
-  const weight = (r, g, b) => Math.min(1, Math.abs(luma(r, g, b) - bg) * 1.6);
+  const W = canvas.width;
+  const H = canvas.height;
+  const d = ctx.getImageData(0, 0, W, H).data;
+  const L = new Float32Array(W * H);
+  const M = new Float32Array(W * H); // 1 sur la personne, 0 sur le fond
+  for (let i = 0; i < W * H; i++) {
+    const o = i * 4;
+    L[i] = luma(d[o], d[o + 1], d[o + 2]);
+    const white = d[o] > 250 && d[o + 1] > 250 && d[o + 2] > 250;
+    M[i] = white ? 0 : 1;
+  }
 
-  return { points: sampleCanvas(canvas, count, weight, 0.12), aspect: canvas.width / canvas.height };
+  // Relief : la silhouette floutée (deux passes de flou en boîte).
+  const blur = (src, r) => {
+    // Moyenne glissante par sommes cumulées, ligne puis colonne.
+    const pass = (from, to, n, len, at) => {
+      const pre = new Float32Array(len + 1);
+      for (let k = 0; k < n; k++) {
+        for (let j = 0; j < len; j++) pre[j + 1] = pre[j] + from[at(k, j)];
+        for (let j = 0; j < len; j++) {
+          const lo = Math.max(0, j - r);
+          const hi = Math.min(len, j + r + 1);
+          to[at(k, j)] = (pre[hi] - pre[lo]) / (hi - lo);
+        }
+      }
+    };
+    const tmp = new Float32Array(W * H);
+    const dst = new Float32Array(W * H);
+    pass(src, tmp, H, W, (y, x) => y * W + x);
+    pass(tmp, dst, W, H, (x, y) => y * W + x);
+    return dst;
+  };
+  const Z = blur(blur(M, 40), 40);
+  // Contraste local : ce qui est plus sombre que son voisinage (yeux,
+  // sourcils, moustache, bouche) se vide de points.
+  const Lb = blur(L, 7);
+  const rim = blur(M, 2);
+
+  // Repères du visage sur portrait.png (fractions de la largeur et de
+  // la hauteur de l'image) : centres des yeux, bout du nez, bouche, menton.
+  const P = (fx, fy) => [fx * W, fy * H];
+  const eyes = [P(158 / 372, 154 / 421), P(223 / 372, 158 / 421)];
+  const nose = P(187 / 372, 187 / 421);
+  const bridge = P(190 / 372, 150 / 421);
+  const mouth = P(189 / 372, 217 / 421);
+  const chin = P(188 / 372, 262 / 421);
+  const cheeks = [P(146 / 372, 196 / 421), P(232 / 372, 199 / 421)];
+  const u = W / 372; // un pixel de la photo, dans le canvas
+  // Yeux redessinés, à peine plus ouverts que sur la photo. Comme les
+  // points dessinent la lumière, ce qui est sombre reste vide : la ligne
+  // des cils, le pli de la paupière, l'iris et la pupille. Le blanc de
+  // l'œil est à demi rempli, avec un reflet net sur l'iris.
+  const eyeAt = (x, y) => {
+    for (const [ex, ey] of eyes) {
+      const dx = (x - ex) / (13 * u);
+      const dy = (y - ey) / (5.4 * u);
+      const r = Math.hypot(dx, dy);
+      // Pli de la paupière : un arc vide au-dessus de l'œil.
+      const cr = Math.hypot((x - ex) / (14.5 * u), (y - (ey - 2.5 * u)) / (9.5 * u));
+      if (dy < -0.6 && cr > 0.93 && cr < 1.06 && Math.abs(dx) < 0.95) return 0.04;
+      if (r > 1.28) continue;
+      if (r > 1) return dy < 0 ? 0 : 0.18; // cils en haut, bord plus doux en bas
+      if (Math.hypot(x - (ex - 1.6 * u), y - (ey - 1.6 * u)) < 1.3 * u) return 1; // reflet
+      const ir = Math.hypot(x - ex, y - (ey + 0.6 * u)) / (5 * u);
+      if (ir < 0.5) return 0; // pupille
+      if (ir < 1) return 0.08; // iris
+      return 0.42; // blanc de l'œil
+    }
+    return -1;
+  };
+  const bump = (x, y, [cx, cy], sx, sy, amp) => amp * Math.exp(-(((x - cx) / (sx * u)) ** 2 + ((y - cy) / (sy * u)) ** 2) / 2);
+  // Relief sculpté, en fraction de la hauteur : le nez avance (arête
+  // puis pointe), les orbites se creusent, lèvres, pommettes et menton
+  // ressortent un peu.
+  const sculpt = (x, y) => {
+    let z = bump(x, y, nose, 9, 13, 0.07) + bump(x, y, bridge, 6, 16, 0.035) + bump(x, y, mouth, 24, 9, 0.025);
+    z += bump(x, y, chin, 20, 14, 0.025);
+    for (const c of cheeks) z += bump(x, y, c, 18, 16, 0.02);
+    for (const e of eyes) z -= bump(x, y, e, 15, 10, 0.035);
+    return z;
+  };
+
+  const out = ctx.createImageData(W, H);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const o = i * 4;
+      if (!M[i]) continue;
+      const gx = L[i + 1] - L[i - 1];
+      const gy = L[i + W] - L[i - W];
+      const edge = Math.min(1, Math.hypot(gx, gy) * 3.2);
+      const local = L[i] - Lb[i];
+      const outline = Math.min(1, Math.abs(M[i] - rim[i]) * 3);
+      // Peau et chemise : densité selon la lumière, creusée par les
+      // traits ; cheveux et veste : quelques points pour la texture.
+      const skin = Math.max(0, Math.min(1, 1.15 * L[i] + 2.4 * local - 0.12)) ** 2.2;
+      const eye = eyeAt(x, y);
+      const v = eye >= 0 ? eye : Math.min(1, 0.02 + skin + 0.12 * edge * (1 - L[i]) + 0.7 * outline);
+      const g = Math.round(v * 255);
+      out.data[o] = out.data[o + 1] = out.data[o + 2] = g;
+      out.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+
+  const zOf = (i) =>
+    (Z[i] - 0.5) * 0.3 + sculpt(i % W, Math.floor(i / W)) + (L[i] - 0.5) * 0.03 + (Math.random() - 0.5) * 0.006;
+  const points = sampleCanvas(canvas, count, (r) => r / 255, 0, zOf);
+  // Sur la photo, la tête penche un peu : on la redresse en alignant
+  // les deux yeux à l'horizontale.
+  const roll = Math.atan2(eyes[1][1] - eyes[0][1], eyes[1][0] - eyes[0][0]);
+  const c = Math.cos(roll);
+  const sn = Math.sin(roll);
+  for (let n = 0; n < count; n++) {
+    const x = points[n * 3];
+    const y = points[n * 3 + 1];
+    points[n * 3] = x * c - y * sn;
+    points[n * 3 + 1] = x * sn + y * c;
+  }
+  return { points, aspect: W / H };
 }
 
 /**
@@ -274,8 +390,8 @@ export function fieldShape(count, { aspect = 2.2 } = {}) {
   return { points: out, aspect };
 }
 
-/** Charge /portrait.jpg s'il existe, sinon renvoie null. */
-export function loadPortrait(src = '/portrait.jpg') {
+/** Charge le portrait (photo du CV détourée) s'il existe, sinon renvoie null. */
+export function loadPortrait(src = 'portrait.png') {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
